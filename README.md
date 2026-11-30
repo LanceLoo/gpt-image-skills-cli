@@ -1,6 +1,6 @@
-# GPT-Image-Gateway
+# GPT Image Skills & CLI
 
-面向 Codex 等编码助手的 GPT Image 工具。Python CLI 可连接启用了 OpenAI Images API 的网关，例如 Sub2API，支持 Image 2.5 / 2.6 的 Flare 和 Sunburst，默认使用 `gpt-image-2.6-flare`。
+本项目为 Codex 等编码助手提供两份 Skill，用于生图、修图和看图反推提示词。配套的 Python CLI 调用 OpenAI Images API 或兼容服务（如 Sub2API），支持 Image 2.5 和 2.6 的 Flare 与 Sunburst，默认使用 `gpt-image-2.6-flare`。
 
 ## 包含内容
 
@@ -16,7 +16,9 @@
 uv run --script ./skills/gpt-image/scripts/generate.py --help
 ```
 
-接入网关时，在运行 CLI 的环境中设置 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`，也可以将两项放在工作目录的 `.env`。例如，网关的 API 路径以 `/v1` 开头时，Base URL 填 `https://gateway.example.com/v1`。调用时可用 `--model` 选择该网关支持的生图模型。
+首次配置时，在仓库根目录将 [.env.example](.env.example) 复制为 `.env`。将 `OPENAI_BASE_URL` 设为所用 API 服务的 Base URL，包含服务要求的路径前缀（例如 `/v1`），并在 `OPENAI_API_KEY` 中填写该服务提供的 API Key。然后从该目录运行 CLI。
+
+也可以直接在运行 CLI 的环境中设置这两个变量。进程环境变量优先于 `.env`，本地 `.env` 已被 Git 忽略。调用时可用 `--model` 选择 API 服务支持的生图模型。
 
 ## 上游与许可
 

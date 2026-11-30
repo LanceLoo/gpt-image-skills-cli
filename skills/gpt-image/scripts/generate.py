@@ -59,8 +59,8 @@ def main() -> int:
         return _delegate([executable])
 
     print(
-        "error: could not find the gpt-image CLI backend. Use the launcher from a full "
-        "GPT-Image-Gateway checkout, or run `uv tool install .` there to install the CLI.",
+        "error: could not find the gpt-image CLI backend. Use the launcher from the full "
+        "repository checkout, or run `uv tool install .` at the repository root to install the CLI.",
         file=sys.stderr,
     )
     return 2
