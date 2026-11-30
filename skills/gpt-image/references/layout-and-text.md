@@ -1,10 +1,9 @@
-# GPT Image 2.5: layout and exact text
+# Layout and exact text
 
-Read for posters, UI previews, educational diagrams and multi-panel images.
-Source check: **2026-09-09**;
-[provenance and validation boundary](openai-image-2.5.md#source-boundaries).
+Use this workflow for posters, UI previews, educational diagrams and multi-panel
+images with Image 2.5 and 2.6.
 
-## Official examples to consult selectively
+## Official Image 2.5 examples
 
 - [Exact text](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#render-exact-text)
 - [Interface previews](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#create-an-interface-preview)
@@ -17,8 +16,8 @@ Do not infer that all text-heavy tasks require the highest quality setting.
 
 ## Local brief-to-QA checklist
 
-Use the checklist below first. If a specific gap remains, consult only the relevant
-[craft.md](craft.md) section (1–7, 11 or 16); these are shared techniques, not 2.5 syntax.
+Use the checklist below first. If a specific gap remains, consult the relevant
+[prompt guide](craft.md) section (1–7, 11 or 16).
 
 | Task | Freeze in the brief | Acceptance check |
 |---|---|---|
@@ -32,7 +31,7 @@ Do not invent missing data, captions or citations. An attractive scientific
 visual still needs subject-matter checking; rendering does not validate it.
 
 A reference-based pose sheet also needs the
-[editing](openai-image-2.5-editing.md) attachment and preservation checks.
+[editing](editing.md) attachment and preservation checks.
 
 ## Refinement decision
 

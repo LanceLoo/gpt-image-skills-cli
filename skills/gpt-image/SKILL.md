@@ -1,13 +1,13 @@
 ---
 name: gpt-image
-description: "Generate or edit images through the packaged CLI, defaulting to GPT Image 2.6 Flare. Use for posters, typography, reference edits, inpainting, native GIFs, sprite animation, image-led websites, and explicit Image 2/2.5/2.6 requests."
+description: "Generate or edit images with GPT Image 2.5 and 2.6 through the packaged CLI. Use for posters, typography, reference edits, inpainting, native GIFs, sprite animation, and image-led websites. Defaults to GPT Image 2.6 Flare."
 compatibility: "Requires Python 3.11+ and either `gpt-image` or `uv`. The CLI reads `OPENAI_API_KEY` and supports `OPENAI_BASE_URL` for a compatible gateway."
 metadata: {"openclaw":{"requires":{"anyBins":["gpt-image","uv"]},"primaryEnv":"OPENAI_API_KEY"}}
 ---
 
 # gpt-image
 
-Use the packaged CLI for GPT Image 2 / 2.5 / 2.6 generation and editing.
+Use the packaged CLI for GPT Image 2.5 and 2.6 generation and editing.
 
 ## Operating loop
 
@@ -29,12 +29,11 @@ Fast path: default 2.6 Flare or an explicit 2.5/2.6 model + precise prompt + “
 | 2.6 Sunburst | `gpt-image-2.6-sunburst` | Detailed visual work and precise editing |
 | 2.5 Flare | `gpt-image-2.5-flare` | Fast general generation and drafts |
 | 2.5 Sunburst | `gpt-image-2.5-sunburst` | Precise reference edits and detailed control |
-| Image 2 | `gpt-image-2` | Existing Image 2 workflows and compatibility |
 
 - With no model specified, or a request for “latest” / “Image 2.6”, use `gpt-image-2.6-flare` directly without model confirmation. Unqualified “Flare” / “Sunburst” means the 2.6 variant unless an earlier version was already selected for this task.
-- Preserve an exact model ID or a previously confirmed choice. If an explicit older family is ambiguous (for example “GPT 2.5”), ask which variant; for a misspelled model, clarify rather than silently replacing it. Bare `gpt-image-2.5` and `gpt-image-2.6` are not API IDs.
-- Always pass the resolved ID through `--model`, including the default. The standalone CLI also defaults to `gpt-image-2.6-flare`. Users can pin `--model gpt-image-2` or a 2.5 model to retain earlier behavior.
-- Keep model confirmation, cost discussion, and API flags separate from the final image prompt. Use the model-specific reference path below only when it helps the task. Preserve the user's exact text, intended content, reference identity, and edit invariants; obtain confirmation before material prompt changes.
+- Preserve exact supported IDs, including dated Image 2.5 snapshots, and previously confirmed choices. If the user requests “Image 2.5” without a variant, ask which variant. If the requested ID is unsupported, show the supported choices and ask the user to select one.
+- Always pass the resolved ID through `--model`, including the default.
+- Keep model confirmation, cost discussion, and API flags separate from the final image prompt. Consult task references when useful. Preserve the user's exact text, intended content, reference identity, and edit invariants; obtain confirmation before material prompt changes.
 - Generate one image unless the user requested more. Do not silently switch models, change material prompt content, or run multiple model/prompt variants or comparisons. Ask before additional paid variants. For an authorized same-prompt comparison, keep the prompt, size, and quality identical unless the user asks to vary them.
 - Consult `references/models.md` when parameter support or validation status needs checking. On an invalid-model, access/403, quota, or policy failure, report the failure and stop; do not switch models or rewrite the prompt to retry automatically.
 
@@ -56,8 +55,8 @@ Set `SKILL_DIR` to this skill's directory using the path supplied by the host wh
 
 Match the deliverable, not just the first image:
 
-- **Native GIF**: use `--format gif`, optional `--frames` (2-16) and `--frame-duration` (20-2000 ms). Size defaults to `auto` for GIF. Inspect all frames and actual playback. Do not use masks or compression with GIF.
-- **Sprite sheet to GIF**: generate one evenly divided grid with a fixed camera, scale, anchor and explicit cell order, then run `gpt-image animate --sheet sheet.png --columns 4 --rows 2 --duration 160 -f loop.gif --preview player.html`. This local step needs no key and makes no API calls. It slices existing frames; it does not invent motion from a still or fix registration errors. `--ping-pong`, `--margin`, `--gutter` and `--count` handle playback and spacing. Inspect alpha, every cell, loop seam and jitter.
+- **Native GIF (Image 2.6 only)** uses `--format gif` when the gateway supports native GIF. Set `--frames` (2-16) and `--frame-duration` (20-2000 ms) as needed. Size defaults to `auto` for GIF. Inspect all frames and actual playback. GIF requests exclude masks and compression.
+- **Sprite sheet to GIF** is the Image 2.5 workflow. It also works with Image 2.6 when the gateway lacks native GIF. Generate one PNG grid with a fixed camera, scale, anchor and one frame per cell in playback order. Then run `gpt-image animate --sheet sheet.png --columns 4 --rows 2 --duration 160 -f loop.gif --preview player.html`, matching the row and column counts to the actual grid. The command slices the existing frames and assembles the GIF locally without an API key. `--ping-pong`, `--margin`, `--gutter` and `--count` handle playback and spacing. Inspect alpha, every cell, loop seam and jitter.
 - **Image-led website**: generate visual assets, then build real HTML/CSS/JS around them. Keep controls and readable interface text in HTML. Test clicks, pause/reduced-motion behaviour, mobile layout and asset paths. A screenshot is not a working website.
 
 Use `references/models.md`, `gpt-image --help`, and `gpt-image animate --help` for supported options.
@@ -78,11 +77,11 @@ Use `references/models.md`, `gpt-image --help`, and `gpt-image animate --help` f
 | `-f, --file` | path | Output path; auto-named if omitted |
 | `-i, --image` | repeatable path | Use edits endpoint; supports multiple references |
 | `-m, --mask` | PNG path | Inpaint with alpha mask; requires `-i` |
-| `--model` | Exact ID from the model table | Default 2.6 Flare; agent passes the resolved ID explicitly |
+| `--model` | ID from the model table or a dated 2.5 snapshot | Default 2.6 Flare; agent passes the resolved ID explicitly |
 | `--size` | `1k`, `2k`, `4k`, `portrait`, `landscape`, `square`, `wide`, `tall`, or literal | Canvas size |
-| `--quality` | `low`, `medium`, `high`, `auto`; 2.5/2.6 also `xhigh`, `max` | Cost/quality dial; check model-specific limits |
+| `--quality` | `auto`, `low`, `medium`, `high`, `xhigh`, `max` | Cost/quality dial; check model-specific limits |
 | `-n, --n` | integer | Number of images |
-| `--background` | `auto`, `opaque`; 2.5/2.6 also `transparent` | Transparency requires PNG or WebP, not JPEG |
+| `--background` | `auto`, `opaque`, `transparent` | Transparency requires PNG or WebP |
 | `--input-fidelity` | `low`, `high`; omitted by default | Edit-only; explicit 2.5/2.6 values are forwarded to the API, not assumed supported |
 | `--moderation` | `auto`, `low` | Generation moderation setting |
 | `--format` | `png`, `jpeg`, `webp`, `gif` | GIF uses 2.6; default remains PNG |
@@ -116,12 +115,13 @@ Surface API errors verbatim enough for debugging; exit codes: `0` success, `1` A
 
 ## Reference loading
 
-- **Image 2**: consult a relevant section of `references/craft.md` when the prompt needs refinement.
-- **Image 2.6**: use `references/models.md` for current compatibility and verification status. For prompt inspiration, reuse a relevant 2.5 task slice below; these are historical guidance, not 2.6-verified examples.
-- **Image 2.5**: no mandatory references for a precise brief. If guidance is needed, choose **one** directly: `references/openai-image-2.5-generation.md` (photo/product/illustration), `references/openai-image-2.5-layout-and-text.md` (text/UI/diagrams/panels), or `references/openai-image-2.5-editing.md` (references/masks/translation).
-- **Other questions**: `references/openai-image-2.5.md` is an optional index; `references/openai-image-2.5-migration.md` covers migration/comparison; `references/models.md` owns current API parameters and validation status.
+Use the same task guides for Image 2.5 and 2.6. For a precise brief, go straight to preflight. Otherwise, open the guide that fits the task.
 
-Load the smallest useful slice, not both model routes. Add a second task slice only for a genuine hybrid. Historical examples do not override current API notes or the user's model/settings.
+- `references/generation.md` covers photos, products and illustration.
+- `references/layout-and-text.md` covers exact text, UI, diagrams and panels.
+- `references/editing.md` covers reference images, masks, translation and preservation.
+- `references/craft.md` gives detailed techniques for refining a prompt. Read the relevant section.
+- `references/models.md` lists exact model IDs, API parameters and validation status. Use it for model-specific settings. The task guides label official 2.5 examples by version.
 
 ## Verification
 

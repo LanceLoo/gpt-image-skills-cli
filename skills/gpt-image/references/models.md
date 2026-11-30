@@ -1,9 +1,8 @@
 # GPT Image model selection and API notes
 
-Model IDs, supported flags, and historical validation records from the upstream
-project. Confirm model and parameter availability with your gateway. Use the
-[2.5 index](openai-image-2.5.md) for task guidance or the
-[migration notes](openai-image-2.5-migration.md) for model comparisons.
+Model IDs, CLI flags, and upstream validation records for GPT Image 2.5 and 2.6.
+Confirm model and parameter availability with your gateway. The [Skill's reference
+section](../SKILL.md#reference-loading) lists the task guides.
 
 ## Default and explicit model selection
 
@@ -13,33 +12,27 @@ project. Confirm model and parameter availability with your gateway. Use the
 | 2.6 Sunburst | `gpt-image-2.6-sunburst` | Detailed visual work and precise editing |
 | 2.5 Flare | `gpt-image-2.5-flare` | Fast, everyday generation |
 | 2.5 Sunburst | `gpt-image-2.5-sunburst` | Precise edits and detail-sensitive work |
-| Image 2 | `gpt-image-2` | Existing workflows and explicit compatibility requests |
 
-The 2.5 models also have snapshots ending in `-2026-09-08`. There is no documented
-bare `gpt-image-2.5` API alias. A name such as “GPT 2.5” is a request to clarify,
-not a reason to silently choose a model or send an invented ID.
+The CLI also accepts dated 2.5 variants, such as `gpt-image-2.5-flare-2026-09-08`,
+if the gateway offers them. Select an exact ID from the table or a dated 2.5 variant.
 
 Use 2.6 Flare when no model is specified or the user requests “latest” / “Image
 2.6”. No confirmation is needed for that default. Preserve explicit model IDs
 and previously selected models. Unqualified Flare/Sunburst means the 2.6 variant
-unless this task already selected another version. Clarify an ambiguous older
-family or typo. Always pass the resolved ID explicitly with `--model`.
+unless this task already selected another version. Clarify an ambiguous “Image 2.5”
+request or typo. Always pass the resolved ID explicitly with `--model`.
 
-The CLI default is now `gpt-image-2.6-flare`, replacing `gpt-image-2`. To reproduce
-an older workflow, pin its model explicitly. This is a fixed default for this
-revision, not a runtime lookup that automatically switches to future releases.
 Do not change models after permission, quota, or policy errors.
 The CLI disables automatic SDK retries; report errors rather than
 silently repeating potentially billable requests.
 
 ## Parameters
 
-The 2.5 and 2.6 models use the existing `/v1/images/generations` and `/v1/images/edits`
-endpoints. No Responses API migration is needed.
+Both model families use `/v1/images/generations` and `/v1/images/edits`.
 
 | Parameter | Contract |
 |---|---|
-| `quality` | 2.5/2.6: `low`, `medium`, `high`, `xhigh`, `max`, `auto`. Image 2: through `high` plus `auto`. CLI default remains `high`. |
+| `quality` | `auto`, `low`, `medium`, `high`, `xhigh`, `max`. CLI default is `high`. |
 | `size` | `auto`, a CLI shortcut, or `WIDTHxHEIGHT`; see limits below. |
 | `background` | `auto`, `opaque`, `transparent`. Transparency requires `png` or `webp`, not `jpeg`. |
 | `output_format` | `png` (default), `jpeg`, `webp`; 2.6 also `gif` in this CLI. |
@@ -49,7 +42,7 @@ endpoints. No Responses API migration is needed.
 | `moderation` | `auto` or `low`; this CLI exposes it for generation only. Existing CLI default remains `low`. |
 | `input_fidelity` | Edits only, omitted by default. See the qualification below. |
 
-For Image 2 and 2.5, both edges must be positive multiples of 16 and at most
+For Image 2.5, both edges must be positive multiples of 16 and at most
 3840 pixels, the long/short ratio at most 3:1, and total pixels between 655,360
 and 8,294,400 inclusive. Above 2560×1440 is experimental. A size shortcut controls
 the actual request; saying “4K” inside a prompt does not set the API dimensions.
@@ -65,11 +58,8 @@ existence; that alone does not prove valid format, alpha channel, or size.
 
 ### Parameters requiring care
 
-- **Input fidelity:** official documentation explicitly requires omission for
-  `gpt-image-2`. The CLI drops it only for Image 2 and its dated snapshots, not
-  all names starting with `gpt-image-2`. Explicit `low`/`high` on 2.5/2.6 is passed
-  through as an opt-in request, not advertised as verified API support. Prefer
-  omission until the chosen model's behavior is confirmed.
+- **Input fidelity:** the CLI forwards explicit `low` or `high` on edits. Leave
+  the flag unset unless your gateway confirms support for the selected model.
 - **Edit moderation:** the generic HTTP reference lists it, but the Python
   edit signature used here does not. Do not add it to edits merely because the
   generation method accepts it.
@@ -82,56 +72,24 @@ existence; that alone does not prove valid format, alpha channel, or size.
 
 ## Validation boundary
 
-2.6 support covers the existing raster generation and edit endpoints, including
-explicit model selection and the new CLI default. Offline tests cover request
-serialization for both 2.6 variants, default endpoint routing, output saving,
-and errors without model fallback. Live checks on 2026-11-09 completed four
-Flare generations and four single-reference edits through the repository CLI.
-One further generation was rejected at output moderation with no retry.
-The saved outputs were visually inspected. See the [upstream sample record](https://github.com/wuyoscar/gpt_image_2_skill/blob/main/docs/image-2.6-samples.md)
-for prompts, settings and limitations. 2.6 Sunburst and the other parameter
-combinations remain unverified.
+Offline tests cover request serialization for both model families, endpoint routing,
+output saving, and errors without model fallback. They use in-process HTTP responses.
+The live records below come from the upstream project. Gateway access and output
+quality depend on the selected model, settings and deployment.
 
-The CLI outputs PNG/JPEG/WebP and native GIF on 2.6. GIF accepts `--frames`
-(2-16) and `--frame-duration` (20-2000 ms), defaults to `size=auto`, and rejects
-masks and compression. Frame sizes must be multiples of 16; the API checks the
-request pixel budget. A native 9-frame Flare GIF edit was inspected on 2026-11-09.
-`gpt-image animate` also assembles a sprite sheet locally with no API request.
-See the [upstream animation notes](https://github.com/wuyoscar/gpt_image_2_skill/blob/main/docs/creative-workflows.md) for results and limits.
-SVG, complexity control and markup-guided editing are not exposed by this CLI yet.
-Historical 2.5 samples are not evidence of 2.6 output quality.
+- **2.6 Flare**: four generations, four single-reference edits and a native
+  9-frame GIF edit on 2026-11-09. See the [upstream sample record](https://github.com/wuyoscar/gpt_image_2_skill/blob/main/docs/image-2.6-samples.md).
+- **2.5 Sunburst**: three generations and two single-reference edits on 2026-09-09,
+  all with `quality=high` and PNG output. See the [upstream samples and settings](https://github.com/wuyoscar/gpt_image_2_skill/blob/main/docs/sunburst-samples.md).
 
-The dependency floor is `openai>=2.32.0`. This 2.6 update was tested with
-OpenAI SDK 2.32.0 from the lockfile. The earlier 2.5 update also recorded passing
-tests on SDK 3.10.0 (httpx2); that historical result is not a new 2.6 check.
-These records do not establish API access or support across all SDK versions.
-Run `PYTHONPATH=src python -m unittest discover -s tests -v` for offline tests.
-They use in-process HTTP responses, no credentials or paid image generation.
+### GIF output
 
-Live checks on 2026-09-09: the model list omitted 2.5 and
-`models.retrieve` returned `404 model_not_found`, while the repository CLI
-successfully completed three Sunburst generation requests and two reference edits
-(HTTP 200, `quality=high`, PNG, one image per request). The initial three runs
-did not record credential fingerprints. The two replacement-showcase runs
-captured a private fingerprint and passed the verified credential to the CLI.
-A separate read-only audit verified the current local credential and account
-through `/v1/me` and `/v1/models` (HTTP 200). Model metadata lookup
-alone cannot establish generation availability. See the
-[upstream samples and exact settings](https://github.com/wuyoscar/gpt_image_2_skill/blob/main/docs/sunburst-samples.md).
+For 2.6, the native GIF request accepts `--frames` (2–16) and
+`--frame-duration` (20–2000 ms). It defaults to `size=auto` and rejects masks
+and compression. Frame sizes must be multiples of 16. The API checks the pixel budget.
 
-These runs cover Sunburst generation and single-reference editing. Flare,
-masks, transparency, `xhigh`/`max`, and explicit 2.5 input fidelity still require
-live validation. The poster's knife shadow
-points in the wrong direction despite successful generation.
-
-Before release testing, verify the effective key source, endpoint, project
-and organization. Keep a non-secret credential fingerprint in private run
-evidence; never publish keys or account details. Report blocking failures
-before proposing a release. Run a separately authorized small live sample for
-each selected model and endpoint. Record exact model, prompt, size, quality,
-response/error, and output path. Check transparency, exact text, requested edits and preserved regions.
-Do not treat mocked requests, model listings, or another author's examples as
-successful local image generation.
+For 2.5, generate a PNG sprite sheet and assemble it with `gpt-image animate`.
+The same local command handles 2.6 stills. See the [upstream animation notes](https://github.com/wuyoscar/gpt_image_2_skill/blob/main/docs/creative-workflows.md).
 
 ## Official sources
 

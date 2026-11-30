@@ -1,10 +1,9 @@
-# GPT Image 2.5: generation
+# Generating photos, illustrations and product scenes
 
-Read for new photos, illustrations or product scenes. For existing-image changes,
-use [editing](openai-image-2.5-editing.md) instead. Source check: **2026-09-09**;
-[provenance and validation boundary](openai-image-2.5.md#source-boundaries).
+Use this workflow with Image 2.5 and 2.6. For existing-image changes, see
+[editing](editing.md). Check model-specific settings in [model notes](models.md).
 
-## Official examples to consult selectively
+## Official Image 2.5 examples
 
 - [Style and lighting](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#control-style-and-lighting)
 - [Historical and real-world context](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#use-historical-and-real-world-context)
@@ -27,7 +26,7 @@ Start from the user's brief and include the details that affect the result.
 
 If a capture/material question remains, consult the relevant section (8, 10 or 12)
 of [craft.md](craft.md), not the full file. For type-led deliverables, switch to
-[layout and text](openai-image-2.5-layout-and-text.md).
+[layout and text](layout-and-text.md).
 
 ## Before calling the CLI
 

@@ -1,10 +1,9 @@
-# GPT Image 2.5: references and preservation
+# Editing with references and masks
 
-Read for reference edits, translation, inpainting and transparent cutouts.
-Source check: **2026-09-09**;
-[provenance and validation boundary](openai-image-2.5.md#source-boundaries).
+Use this workflow for reference edits, translation, inpainting and transparent
+cutouts with Image 2.5 and 2.6.
 
-## Official examples to consult selectively
+## Official Image 2.5 examples
 
 - [Translation with layout preservation](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#translate-while-preserving-layout)
 - [Identity and clothing](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#preserve-identity-and-change-clothing)
@@ -12,9 +11,8 @@ Source check: **2026-09-09**;
 - [Transparent product cutouts](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#create-a-transparent-product-cutout)
 - [Character consistency across turns](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#keep-a-character-consistent)
 
-Improved preservation is not a pixel lock. Repeated edits can drift; exact
-unchanged regions require compositing rather than relying on prompts alone.
-[Official migration caution](https://developers.openai.com/api/docs/guides/image-prompting?model=gpt-image-2.5#migrate-an-existing-workflow)
+Repeated edits can drift. Use compositing when untouched regions must preserve
+the exact source pixels.
 
 ## Local workflow using the existing CLI
 
@@ -22,8 +20,8 @@ unchanged regions require compositing rather than relying on prompts alone.
    style or inserted object. Keep this order consistent with repeated `-i` flags.
 2. Separate the requested change from invariants; do not turn a small edit into a
    restyle. Consult [craft.md](craft.md) section 13 only if this needs clarification.
-3. Keep the selected model explicit. Use [models.md](models.md#parameters) for
-   API settings; do not infer that 2.5 requires `--input-fidelity high`.
+3. Keep the selected model explicit. Check its API settings in
+   [model notes](models.md#parameters). Omit `--input-fidelity` by default.
 4. Compare the changed region and the rest of the image. For another authorized
    edit, pass the actual approved output through `-i`; the CLI does not retain
    a conversation or attach an image merely because its filename is in the prompt.

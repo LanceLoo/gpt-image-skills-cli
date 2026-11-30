@@ -1,10 +1,10 @@
 # GPT-Image-Gateway
 
-面向 Codex 等编码助手的 GPT Image 工具。Python CLI 可以连接提供 OpenAI Images API 的网关，例如启用了生图接口的 Sub2API。
+面向 Codex 等编码助手的 GPT Image 工具。Python CLI 可连接启用了 OpenAI Images API 的网关，例如 Sub2API，支持 Image 2.5 / 2.6 的 Flare 和 Sunburst，默认使用 `gpt-image-2.6-flare`。
 
 ## 包含内容
 
-- `gpt-image` CLI 支持文生图、参考图编辑、蒙版编辑和本地拼帧动画。
+- `gpt-image` CLI 支持文生图、参考图编辑和蒙版编辑。网关支持原生 GIF 时，Image 2.6 可直接生成 GIF。使用 Image 2.5 时，先生成一张每格一帧的 PNG 网格图，再用 `gpt-image animate` 本地切格并合成 GIF。
 - [gpt-image Skill](skills/gpt-image/SKILL.md) 指导编码助手通过 CLI 生成和编辑图片。
 - [get-prompt-from-image Skill](skills/get-prompt-from-image/SKILL.md) 指导编码助手通过视觉能力从参考图提炼提示词。
 

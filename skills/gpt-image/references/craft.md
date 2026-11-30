@@ -1,4 +1,4 @@
-# GPT Image 2 Prompt Craft
+# Prompt design for GPT Image 2.5 and 2.6
 
 Use these prompt-design principles to refine the user's brief when needed.
 
@@ -28,17 +28,16 @@ Use these prompt-design principles to refine the user's brief when needed.
 
 Start with the user's brief and use the sections that address its specific gaps.
 
-Fast routing examples:
-- Anime/manga or multi-character boards → No. 1–12.
-- Product/food commercial render, especially structured config prompts → No. 56–58.
-- Brand, poster, typography, dense Chinese copy → No. 33–44, 59–61, 66–73.
-- Research, data, technical, scientific figures → No. 75–95, 107–128.
-- UI / app / dashboard mockups → No. 102–106.
-- Edit endpoint / reference transformations → No. 100–101.
+- For multi-panel boards, read section 7.
+- For product rendering, read sections 8 and 12. For commercial posters, read section 11.
+- For typography and dense Chinese copy, read sections 1 and 16.
+- For diagrams and scientific figures, read sections 4 and 5.
+- For UI mockups, read section 6.
+- For reference-based edits, read section 13.
 
 ## 1. Exact text goes in quotes
 
-GPT Image 2 renders typography well when literal copy is explicit.
+Use literal copy to specify exactly what the model should render.
 
 Weak:
 > Create a tea poster with the brand name and promo copy.
@@ -58,11 +57,11 @@ Rules:
 Allocate space before describing surface detail.
 
 Useful first clauses:
-- `Landscape 16:9 academic concept figure…` (No. 75–95).
-- `Design a 3:4 vertical poster…` (No. 33–45).
-- `Create a square 3×3 grid…` (No. 22, No. 25).
-- `A 6-panel film storyboard laid out as a 3×2 grid…` (No. 28).
-- `Create one tall manga chapter proof sheet containing 19 numbered miniature pages…` (No. 10).
+- `Landscape 16:9 academic concept figure…`
+- `Design a 3:4 vertical poster…`
+- `Create a square 3×3 grid…`
+- `A 6-panel film storyboard laid out as a 3×2 grid…`
+- `Create one tall manga chapter proof sheet containing 19 numbered miniature pages…`
 
 When structure matters, state the structure before the subject. Otherwise the model spends detail budget on the object and improvises the layout.
 
@@ -121,7 +120,7 @@ Craft rules:
 
 ## 4. Use fixed-region schemas for infographics and educational boards
 
-Several high-performing prompts are not just descriptions; they are layout contracts. See the museum catalog disassembly infographic (No. 68), field guides (No. 69, No. 74), travel/cooking cards (No. 70, No. 72), and anatomy/science posters (No. 122–127).
+Define fixed regions for museum catalog diagrams, field guides, recipe cards, and science posters.
 
 Pattern:
 1. Name the artifact type: `museum catalog-style Chinese disassembly infographic`, `field guide`, `classroom wall chart`.
@@ -150,11 +149,8 @@ Include:
 - Visual semantics: color meanings, line styles, thickness ∝ quantity, benign vs attack flows.
 - Cleanliness constraints: `large readable labels`, `white background`, `uncluttered`, `publication-grade`.
 
-Examples:
-- No. 79 uses left/right encoder-decoder columns with exact block labels.
-- No. 81 uses zones, worker nodes, tool registry, memory panels, and trace timeline.
-- No. 86 uses Sankey source blocks, processing blocks, final splits, and proportional ribbons.
-- No. 95 uses four columns plus benign/injection arrow semantics.
+Examples include left/right encoder-decoder columns with exact block labels, and
+Sankey diagrams with source blocks, processing blocks, final splits, and proportional ribbons.
 
 Security / agent-safety figure pattern:
 - Show the attack surface as an explicit visual object, e.g. `Attacker-controlled document`, `Public Slack message`, or `Web page`.
@@ -162,7 +158,7 @@ Security / agent-safety figure pattern:
 - Separate benign flow and attack flow with line semantics: solid slate-gray for benign, dashed terracotta/red for injection path.
 - Keep the figure explanatory/defensive; do not turn the payload into operational instructions.
 
-Data visualization mini-schema (No. 107–111):
+Data visualization mini-schema:
 - Name the chart family first: `small-multiples grid`, `network graph`, `chord diagram`, `treemap`, `geographic choropleth`.
 - Specify canvas and structure: `4×3`, node groups, ribbon groups, nested rectangles, map regions.
 - Provide exact labels, panel names, legend values, units, and axis labels.
@@ -172,7 +168,7 @@ Data visualization mini-schema (No. 107–111):
 
 ## 6. UI prompts should read like product specs
 
-The UI/UX examples (No. 102–106) succeed because they specify product context, device frame, information architecture, real copy, and data.
+Specify product context, device frame, information architecture, exact copy, and data.
 
 Pattern:
 - Fictional product name to avoid real-brand leakage.
@@ -188,15 +184,6 @@ Avoid generic UI words alone (`modern`, `clean`, `beautiful`). Add rows, labels,
 ## 7. Multi-panel boards need consistency constraints
 
 For grids, proof sheets, storyboards, character sheets, and worldbuilding boards, the key is not “many images”; it is coherence across panels.
-
-Examples:
-- No. 5: 16-panel expression grid.
-- No. 9: ten-panel character grid.
-- No. 10: 19-page manga proof sheet.
-- No. 22: 3×3 dark-fantasy worldbuilding set.
-- No. 28: 6-panel storyboard with shot/camera metadata.
-- No. 31: official character reference sheet.
-- No. 107: 4×3 small-multiples data grid with consistent axes.
 
 Rules:
 - State the grid/page count exactly: `3×3`, `4×3`, `3×2`, `16-panel`, `19 numbered miniature pages`.
@@ -319,7 +306,7 @@ Avoid lists should be short and targeted. Too many negatives can dominate the pr
 
 ## 15. Category-specific mini-schemas
 
-Reusable category formulas from the atlas:
+Reusable category formulas:
 
 - **Anime/Manga:** style anchor + original characters + action/pose + environment + palette + line/cel-shading direction + safety/IP boundary.
 - **Gaming:** game-camera context + HUD elements + playable scene detail + screenshot/monitor realism.

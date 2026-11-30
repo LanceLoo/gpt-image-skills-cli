@@ -57,7 +57,7 @@ class CliTests(unittest.TestCase):
 
     def test_default_is_image26_and_explicit_models_not_rewritten(self):
         self.assertEqual(parse().model, 'gpt-image-2.6-flare')
-        for model in (*MODELS, *(m + '-2026-09-08' for m in IMAGE25_MODELS), 'gpt-image-2'):
+        for model in (*MODELS, *(m + '-2026-09-08' for m in IMAGE25_MODELS)):
             with self.subTest(model=model):
                 self.assertEqual(parse('--model', model).model, model)
 
@@ -69,13 +69,15 @@ class CliTests(unittest.TestCase):
         self.assertEqual(parse('--model', MODELS[0] + '-2026-09-08', '--quality', 'max').quality, 'max')
 
     def test_invalid_parameters_stop_before_request(self):
-        cases = [('--model', 'gpt-image-2', '--quality', 'max'), ('--model', 'gpt-image-1.5', '--quality', 'xhigh'),
-                 ('--model', MODELS[0] + '-typo', '--quality', 'max'),
-                 ('--model', IMAGE26_MODELS[0] + '-typo', '--quality', 'max'),
-                 ('--model', 'gpt-image-2.6', '--quality', 'max'),
-                 ('--background', 'transparent', '--format', 'jpeg'), ('--n', '0'), ('--n', '11'),
-                 ('--compression', '-1'), ('--compression', '101'),
-                 ('--mask', str(self.image))]
+        cases = [('--model', model) for model in (
+            'gpt-image-2', 'gpt-image-2-2026-04-21', 'gpt-image-1.5',
+            'gpt-image-2.5', 'gpt-image-2.6', MODELS[0] + '-typo', IMAGE26_MODELS[0] + '-typo',
+        )]
+        cases.extend([
+            ('--background', 'transparent', '--format', 'jpeg'), ('--n', '0'), ('--n', '11'),
+            ('--compression', '-1'), ('--compression', '101'),
+            ('--mask', str(self.image)),
+        ])
         for flags in cases:
             with self.subTest(flags=flags), contextlib.redirect_stderr(io.StringIO()):
                 with self.assertRaises(SystemExit) as raised:
@@ -84,7 +86,7 @@ class CliTests(unittest.TestCase):
         self.assertEqual(self.requests, [])
 
     def test_size_constraints(self):
-        for model in (*IMAGE25_MODELS, 'gpt-image-2'):
+        for model in IMAGE25_MODELS:
             for size in (*cli.SIZE_SHORTCUTS, 'auto', '1024x640', '3840x2160', '1536x512'):
                 with self.subTest(model=model, size=size):
                     parse('--model', model, '--size', size)
@@ -156,12 +158,11 @@ class CliTests(unittest.TestCase):
                     if extra:
                         self.assertIn(Path(extra[1]).name, body)
 
-    def test_fidelity_only_dropped_for_image2(self):
-        for model, dropped in [('gpt-image-2', True), ('gpt-image-2-2026-04-21', True),
-                               *((m, False) for m in MODELS), ('gpt-image-1.5', False)]:
-            with self.subTest(model=model), contextlib.redirect_stderr(io.StringIO()):
+    def test_explicit_edit_fidelity_forwarded(self):
+        for model in MODELS:
+            with self.subTest(model=model):
                 cli.call_edit(self.client, parse('--model', model, '-i', str(self.image), '--input-fidelity', 'high'))
-                self.assertEqual(b'name="input_fidelity"' not in self.requests[-1].content, dropped)
+                self.assertIn(b'name="input_fidelity"\r\n\r\nhigh', self.requests[-1].content)
 
     def test_gif_serialization_and_defaults(self):
         self.assertEqual(parse('--format', 'gif').size, 'auto')
@@ -189,7 +190,7 @@ class CliTests(unittest.TestCase):
 
     def test_invalid_gif_settings(self):
         cases = [('--frames', '6'), ('--frame-duration', '160'),
-                 ('--format', 'gif', '--model', 'gpt-image-2'),
+                 *(('--format', 'gif', '--model', model) for model in IMAGE25_MODELS),
                  ('--format', 'gif', '--frames', '1'),
                  ('--format', 'gif', '--frames', '17'),
                  ('--format', 'gif', '--frame-duration', '19'),
@@ -255,6 +256,8 @@ class CliTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr)
             self.assertIn('--model', completed.stdout)
             self.assertIn('Default gpt-image-2.6-flare', completed.stdout)
+            for model in MODELS:
+                self.assertIn(model, completed.stdout)
             self.assertIn('xhigh', completed.stdout)
             completed = subprocess.run([sys.executable, '-B', str(root / script), 'animate', '--help'],
                                        cwd=self.folder, capture_output=True, text=True)

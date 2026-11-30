@@ -7,7 +7,7 @@
 #     "Pillow>=12.0",
 # ]
 # ///
-"""General-purpose CLI for OpenAI GPT Image 2, 2.5 and 2.6.
+"""CLI for GPT Image 2.5 and 2.6 through an OpenAI-compatible endpoint.
 
 Mirrors the two official endpoints from the OpenAI cookbook using the official
 `openai` Python SDK:
@@ -81,6 +81,8 @@ SIZE_SHORTCUTS: dict[str, str] = {
 }
 
 DEFAULT_MODEL = "gpt-image-2.6-flare"
+IMAGE26_MODELS = (DEFAULT_MODEL, "gpt-image-2.6-sunburst")
+IMAGE25_MODELS = ("gpt-image-2.5-flare", "gpt-image-2.5-sunburst")
 DEFAULT_SIZE = "1024x1024"
 DEFAULT_MODERATION = "low"
 
@@ -102,16 +104,18 @@ def resolve_size(value: str) -> str:
     return SIZE_SHORTCUTS.get(value.lower(), value)
 
 
-def model_rejects_input_fidelity(model: str) -> bool:
-    return re.fullmatch(r"gpt-image-2(?:-\d{4}-\d{2}-\d{2})?", model) is not None
-
-
 def parse_args() -> argparse.Namespace:
+    supported_models = (*IMAGE26_MODELS, *IMAGE25_MODELS)
+    model_help = "\n".join(f"  {model}" for model in supported_models)
     p = argparse.ArgumentParser(
         prog="gpt-image",
-        description="Call OpenAI GPT Image 2/2.5/2.6 (generations or edits) via the official openai Python SDK.",
+        description="Generate or edit images with GPT Image 2.5 and 2.6.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="Local animation: gpt-image animate --help (sprite sheet to GIF and HTML preview).",
+        epilog=(
+            f"Supported model IDs:\n{model_help}\n"
+            "Dated Image 2.5 snapshots are also accepted.\n\n"
+            "Local animation: gpt-image animate --help (sprite sheet to GIF and HTML preview)."
+        ),
     )
     from importlib.metadata import PackageNotFoundError, version
     try:
@@ -135,7 +139,10 @@ def parse_args() -> argparse.Namespace:
         help="Alpha-channel PNG mask (opaque = preserved, transparent = regenerated). "
              "Edits endpoint only; requires -i.",
     )
-    p.add_argument("--model", default=DEFAULT_MODEL, help=f"Model ID. Default {DEFAULT_MODEL}; also supports gpt-image-2.6-sunburst, gpt-image-2.5-flare, gpt-image-2.5-sunburst, and gpt-image-2.")
+    p.add_argument(
+        "--model", default=DEFAULT_MODEL,
+        help=f"Model ID. Default {DEFAULT_MODEL}. See the supported IDs below.",
+    )
     p.add_argument(
         "--size", default=None,
         help="Image size. Accepts literals (1024x1024, 1536x1024, 2048x2048, 3840x2160, "
@@ -144,7 +151,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--quality", default="high", choices=["auto", "low", "medium", "high", "xhigh", "max"],
-        help="Rendering fidelity / budget knob. Default high; xhigh/max require GPT Image 2.5 or 2.6. "
+        help="Rendering fidelity / budget knob. Default high. "
              "Use low for cheap drafts, medium for normal exploration, high for final text-heavy or shipping-facing assets.",
     )
     p.add_argument("-n", "--n", type=int, default=1, help="Number of images to return. Default 1.")
@@ -158,7 +165,7 @@ def parse_args() -> argparse.Namespace:
     )
     p.add_argument(
         "--input-fidelity", dest="input_fidelity", default=None, choices=["low", "high"],
-        help="Edits only; omitted by default. Dropped for gpt-image-2; explicit 2.5/2.6 values are passed to the API (support unverified).",
+        help="Edits only. Omitted by default; explicit values are passed to the API (support unverified).",
     )
     p.add_argument(
         "--format", dest="output_format", default=None,
@@ -178,8 +185,11 @@ def parse_args() -> argparse.Namespace:
         help="Optional end-user identifier forwarded to OpenAI for abuse tracking.",
     )
     args = p.parse_args()
-    image25 = re.fullmatch(r"gpt-image-2\.5-(?:flare|sunburst)(?:-\d{4}-\d{2}-\d{2})?", args.model) is not None
-    image26 = args.model in ("gpt-image-2.6-flare", "gpt-image-2.6-sunburst")
+    image26 = args.model in IMAGE26_MODELS
+    model_without_date = re.sub(r"-\d{4}-\d{2}-\d{2}$", "", args.model)
+    if not image26 and model_without_date not in IMAGE25_MODELS:
+        p.error(f"unsupported model {args.model!r}. Choose {', '.join(supported_models)} or a dated Image 2.5 snapshot.")
+
     gif = args.output_format == "gif"
     if gif:
         if not image26:
@@ -196,8 +206,6 @@ def parse_args() -> argparse.Namespace:
         p.error("--frames and --frame-duration require --format gif")
     if args.size is None:
         args.size = "auto" if gif else DEFAULT_SIZE
-    if args.quality in ("xhigh", "max") and not (image25 or image26):
-        p.error("--quality xhigh/max requires a GPT Image 2.5 or 2.6 Flare/Sunburst model")
     if args.background == "transparent" and args.output_format in ("jpeg", "gif"):
         p.error("--background transparent requires --format png or webp")
     if not 1 <= args.n <= 10:
@@ -207,7 +215,7 @@ def parse_args() -> argparse.Namespace:
     if args.mask and not args.image:
         p.error("--mask requires --image (edits endpoint only)")
     size = resolve_size(args.size)
-    if (image25 or image26 or model_rejects_input_fidelity(args.model)) and size != "auto":
+    if size != "auto":
         match = re.fullmatch(r"(\d+)x(\d+)", size)
         if not match:
             p.error("--size must be auto, a size shortcut, or WIDTHxHEIGHT")
@@ -216,8 +224,7 @@ def parse_args() -> argparse.Namespace:
             p.error("--size dimensions must be positive")
         if gif and (width % 16 or height % 16):
             p.error("GIF frame dimensions must be multiples of 16")
-        # The published custom-size limits name Image 2/2.5 only. Let the API
-        # validate 2.6 limits rather than borrowing a sibling model's bounds.
+        # Enforce the published 2.5 bounds and let the API validate 2.6 limits.
         if not image26 and (max(width, height) > 3840
                 or width % 16 or height % 16 or max(width, height) > 3 * min(width, height)
                 or not 655360 <= width * height <= 8294400):
@@ -261,14 +268,6 @@ def call_edit(client: OpenAI, args: argparse.Namespace) -> Any:
         print(f"error: --mask not found: {args.mask}", file=sys.stderr)
         sys.exit(2)
 
-    input_fidelity = args.input_fidelity
-    if input_fidelity and model_rejects_input_fidelity(args.model):
-        print(
-            "note: dropping --input-fidelity because gpt-image-2 rejects that parameter.",
-            file=sys.stderr,
-        )
-        input_fidelity = None
-
     image_handles = [p.open("rb") for p in args.image]
     mask_handle = args.mask.open("rb") if args.mask else None
     try:
@@ -281,7 +280,7 @@ def call_edit(client: OpenAI, args: argparse.Namespace) -> Any:
             "quality": args.quality,
             "n": args.n,
             "background": args.background,
-            "input_fidelity": input_fidelity,
+            "input_fidelity": args.input_fidelity,
             "output_format": args.output_format,
             "output_compression": args.output_compression if args.output_format in ("jpeg", "webp") else None,
             "user": args.user,
