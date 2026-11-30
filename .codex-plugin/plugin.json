@@ -1,0 +1,7 @@
+{
+  "name": "gpt-image",
+  "version": "0.3.0",
+  "description": "通过 Codex 配置的兼容网关生成和编辑图片，也可从参考图提炼提示词。",
+  "license": "MIT",
+  "skills": "./skills/"
+}
