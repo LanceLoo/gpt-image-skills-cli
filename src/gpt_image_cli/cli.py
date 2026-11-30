@@ -16,7 +16,7 @@ Mirrors the two official endpoints from the OpenAI cookbook using the official
     client.images.edit(...)       — text + image(s) → image (with -i; mask via -m)
 
 Common generation and editing parameters are exposed as flags. Reads OPENAI_API_KEY from
-process env, then .env, then ~/.env without overriding existing env. Writes the
+process env, then .env, then ~/.env. Falls back to the Codex user gateway. Writes the
 returned PNG/JPEG/WebP/GIF bytes to disk and prints the output path(s) on stdout.
 
 Exit codes: 0 success, 1 API error, 2 bad args.
@@ -57,6 +57,11 @@ from typing import Any
 
 from dotenv import load_dotenv
 from openai import APIError, OpenAI
+
+if __package__:
+    from .codex_config import read_gateway
+else:  # Direct PEP 723 script invocation.
+    from codex_config import read_gateway
 
 
 def _load_env_chain() -> None:
@@ -327,10 +332,20 @@ def main() -> int:
         return animate_main(sys.argv[2:])
     args = parse_args()
 
+    codex_home = os.environ.get("CODEX_HOME")
     _load_env_chain()
-    if not os.environ.get("OPENAI_API_KEY"):
+    gateway = None
+    if "OPENAI_API_KEY" not in os.environ and "OPENAI_BASE_URL" not in os.environ:
+        directory = Path(codex_home).expanduser() if codex_home else Path.home() / ".codex"
+        try:
+            gateway = read_gateway(directory / "config.toml")
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+    if not gateway and not os.environ.get("OPENAI_API_KEY"):
         print(
-            "error: OPENAI_API_KEY not set. Add it to env / .env / ~/.env, or use your host agent's native image tool.",
+            "error: Missing gateway credentials. Set OPENAI_API_KEY for your endpoint, or leave both "
+            "OPENAI_API_KEY and OPENAI_BASE_URL unset to use a configured Codex gateway.",
             file=sys.stderr,
         )
         return 2
@@ -338,7 +353,7 @@ def main() -> int:
     ext = args.output_format or "png"
     out_path = Path(args.file).expanduser().resolve() if args.file else default_output_path(args.prompt, ext)
 
-    client = OpenAI(max_retries=0)  # No hidden retries of potentially billable generation requests.
+    client = OpenAI(max_retries=0, **(gateway or {}))
 
     try:
         result = call_edit(client, args) if args.image else call_generate(client, args)

@@ -243,7 +243,7 @@ class CliTests(unittest.TestCase):
 
     def test_missing_key_no_client(self):
         with patch.object(sys, 'argv', ['gpt-image', '-p', 'Offline test']), \
-             patch.object(cli, '_load_env_chain'), patch.dict(os.environ, {}, clear=True), \
+             patch.object(cli, '_load_env_chain'), patch.dict(os.environ, {'CODEX_HOME': str(self.folder)}, clear=True), \
              patch.object(cli, 'OpenAI') as constructor, contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(cli.main(), 2)
             constructor.assert_not_called()

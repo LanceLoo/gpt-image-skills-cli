@@ -1,6 +1,6 @@
 # GPT Image Skills & CLI
 
-本项目为 Codex 等编码助手提供两份 Skill，用于生图、修图和看图反推提示词。配套的 Python CLI 调用 OpenAI Images API 或兼容服务（如 Sub2API），支持 Image 2.5 和 2.6 的 Flare 与 Sunburst，默认使用 `gpt-image-2.6-flare`。
+如果你的 Codex 通过第三方网关使用聊天模型，只要该网关也提供兼容 OpenAI Images API 的图像接口，就可以用本项目复用 Codex 的网关配置来生图和修图。CLI 支持 Image 2.5 和 2.6 的 Flare 与 Sunburst，默认使用 `gpt-image-2.6-flare`，实际可用的模型由网关决定。
 
 ## 包含内容
 
@@ -10,15 +10,25 @@
 
 ## 本地运行
 
-使用 Python 3.11 或更高版本和 uv。在仓库根目录查看 CLI 参数。
+准备 Python 3.11 或更高版本和 `uv`。在仓库根目录运行以下命令可查看参数，无需密钥。
 
 ```sh
 uv run --script ./skills/gpt-image/scripts/generate.py --help
 ```
 
-首次配置时，在仓库根目录将 [.env.example](.env.example) 复制为 `.env`。将 `OPENAI_BASE_URL` 设为所用 API 服务的 Base URL，包含服务要求的路径前缀（例如 `/v1`），并在 `OPENAI_API_KEY` 中填写该服务提供的 API Key。然后从该目录运行 CLI。
+网关配置就绪后，运行以下命令生成一张人像。`-f` 指定输出文件，CLI 会自动创建父目录。此命令会调用网关，费用取决于你的服务。
 
-也可以直接在运行 CLI 的环境中设置这两个变量。进程环境变量优先于 `.env`，本地 `.env` 已被 Git 忽略。调用时可用 `--model` 选择 API 服务支持的生图模型。
+```sh
+uv run --script ./skills/gpt-image/scripts/generate.py -p "自然窗光下的半身人像，暖色背景" --size portrait -f "./outputs/portrait.png"
+```
+
+## 网关配置
+
+如果 Codex 已配置支持 Images API 的网关，可以直接运行 CLI。它会优先从进程环境、当前目录 `.env`、用户主目录 `.env` 读取 `OPENAI_API_KEY` 和 `OPENAI_BASE_URL`。当两项都未设置时，CLI 从 `~/.codex/config.toml` 读取网关配置。设置了 `CODEX_HOME` 时，改用该目录下的 `config.toml`。
+
+CLI 根据文件里的 `model_provider` 选择对应的 `[model_providers.<名称>]`，将同一节的 `base_url` 和 `experimental_bearer_token` 用作图像服务地址和密钥。如果文件用 `profile` 选择了 `[profiles.<名称>]`，其中的 `model_provider` 优先。Codex 的聊天模型与 CLI 的生图模型分别选择，生图时可用 `--model` 指定网关提供的图像模型。
+
+如果想给生图单独指定网关，可复制 [.env.example](.env.example) 为 `.env`，填写该网关的地址（含 `/v1` 等所需前缀）和密钥。只设置 `OPENAI_BASE_URL` 时还需提供对应的 `OPENAI_API_KEY`，以免将 Codex 令牌发往另一个地址。
 
 ## 上游与许可
 

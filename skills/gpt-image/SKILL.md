@@ -1,7 +1,7 @@
 ---
 name: gpt-image
 description: "Generate or edit images with GPT Image 2.5 and 2.6 through the packaged CLI. Use for posters, typography, reference edits, inpainting, native GIFs, sprite animation, and image-led websites. Defaults to GPT Image 2.6 Flare."
-compatibility: "Requires Python 3.11+ and either `gpt-image` or `uv`. The CLI reads `OPENAI_API_KEY` and supports `OPENAI_BASE_URL` for a compatible gateway."
+compatibility: "Requires Python 3.11+ and either `gpt-image` or `uv`. Uses environment or dotenv credentials, or the gateway configured in the Codex user config.toml."
 metadata: {"openclaw":{"requires":{"anyBins":["gpt-image","uv"]},"primaryEnv":"OPENAI_API_KEY"}}
 ---
 
@@ -65,8 +65,8 @@ Use `references/models.md`, `gpt-image --help`, and `gpt-image animate --help` f
 
 - The CLI reads `OPENAI_API_KEY` and `OPENAI_BASE_URL` from the process environment, then `.env` in the current working directory, then `~/.env`. For a gateway, use its API base URL (including `/v1` if that is its prefix) and a key issued by that gateway. The gateway must support the selected image model and endpoint. API calls may incur charges.
 - If host/runtime has native platform-managed image generation and the user wants that path, use the host tool instead of this CLI.
-- If `OPENAI_API_KEY` is unset, report missing key or use host-native generation when requested; do not write secrets.
-- If user wants to avoid local-key use, respect `unset OPENAI_API_KEY`; if a key exists in `.env`/`~/.env`, tell them to remove/rename it for the session rather than working around it.
+- When both variables are absent, the CLI reads `base_url` and `experimental_bearer_token` together from the provider selected in `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`). Let the CLI resolve credentials without opening or printing the file. The gateway must support the image endpoint and selected image model.
+- If credential resolution fails, report the CLI error. If the user wants to avoid local credentials, skip the CLI and use host-native generation only when requested.
 - Never print secret values.
 
 ## Flags
